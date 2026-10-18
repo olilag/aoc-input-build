@@ -23,28 +23,33 @@ use std::{
     collections::HashSet,
     fs,
     path::{Path, PathBuf},
-    sync::LazyLock,
 };
 
 use jiff::{Zoned, civil};
-use regex::Regex;
 
 use crate::error::{Error, cargo_error};
 
 mod error;
 
-fn list_days(root_dir: &Path) -> Result<impl Iterator<Item = String>, Error> {
-    let src_dir = root_dir.join("src");
-
-    static DAY_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^day[0-2][0-9]$").unwrap());
-
-    Ok(src_dir
+fn list_days(src_dir: PathBuf) -> impl Iterator<Item = String> {
+    src_dir
         .read_dir()
-        .map_err(|e| Error::IO(src_dir.to_string_lossy().to_string(), e))?
-        .flatten()
-        .flat_map(|e| e.path().file_stem().map(|x| x.to_os_string()))
-        .flat_map(|name| name.into_string())
-        .filter(|name| DAY_REGEX.is_match(name)))
+        .expect("Can't read source directory")
+        .filter_map(Result::ok)
+        .flat_map(|e| {
+            let path = e.path();
+
+            if !path.is_file() || path.extension()? != "rs" {
+                return None;
+            }
+
+            let stem = path.file_stem()?.to_str()?;
+            if !stem.starts_with("day") {
+                return None;
+            }
+
+            Some(path.file_stem()?.to_string_lossy().to_string())
+        })
 }
 
 fn fetch_input(today: &Zoned, session_cookie: &str, year: i16, day: i8) -> Result<String, Error> {
@@ -132,11 +137,9 @@ pub fn download_inputs(root_dir: &Path, token: &str, year: i16) -> Option<()> {
         return None;
     }
 
-    let res = list_days(root_dir);
-    let days = cargo_error(res)?;
+    let days = list_days(root_dir.join("src"));
 
-    let mut download_dir = PathBuf::from(root_dir);
-    download_dir.push(DOWNLOAD_DIR_NAME);
+    let download_dir = root_dir.join(DOWNLOAD_DIR_NAME);
 
     if !download_dir.exists() {
         let res = fs::create_dir(&download_dir)

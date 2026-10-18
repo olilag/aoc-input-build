@@ -28,7 +28,6 @@ dependencies = [
  "jiff",
  "jiff-icu",
  "locale_config",
- "regex",
  "ureq",
 ]
 
