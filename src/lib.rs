@@ -5,7 +5,7 @@
 //!
 //!
 //! ```no_run
-//!# #![allow(clippy::needless_doctest_main)]
+//! #![allow(clippy::needless_doctest_main)]
 //! use aoc_input_build::download_inputs;
 //!
 //! fn main() {
@@ -19,7 +19,12 @@
 //! This snippet should be placed inside `build.rs`. It will download input file for each `dayXX.rs` inside `root_dir/src/` to `root_dir/input/dayXX.txt`.
 //! If the input file already exists, it does not re-download it.
 
-use std::{collections::HashSet, fs, path::PathBuf, sync::LazyLock};
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Path, PathBuf},
+    sync::LazyLock,
+};
 
 use jiff::{Zoned, civil};
 use regex::Regex;
@@ -28,9 +33,8 @@ use crate::error::{Error, cargo_error};
 
 mod error;
 
-fn list_days(root_dir: &str) -> Result<impl Iterator<Item = String>, Error> {
-    let mut src_dir = PathBuf::from(root_dir);
-    src_dir.push("src");
+fn list_days(root_dir: &Path) -> Result<impl Iterator<Item = String>, Error> {
+    let src_dir = root_dir.join("src");
 
     static DAY_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^day[0-2][0-9]$").unwrap());
 
@@ -117,7 +121,7 @@ fn validate_day(year: i16, day: i8) -> bool {
 /// If the input file is not yet released or the file for the day does not exist, it will issue a warning and continue.
 ///
 /// It will also report any IO or network errors that occurred while fetching and saving input files.
-pub fn download_inputs(root_dir: &str, token: &str, year: i16) -> Option<()> {
+pub fn download_inputs(root_dir: &Path, token: &str, year: i16) -> Option<()> {
     const DOWNLOAD_DIR_NAME: &str = "input";
 
     println!("cargo::rerun-if-changed=src");
